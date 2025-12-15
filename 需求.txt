@@ -1,0 +1,26 @@
+问题描述（Problem Statement）
+我们需要实现一个高性能域名后缀匹配引擎，用于在千万级规则库中快速查找与输入域名（如 456.download.baidu.com）具有最长公共后缀的所有规则条目（按匹配长度降序返回）。
+
+输入：一个域名（如 xxx.yyy.zzz）或 IP
+输出：所有满足“规则域名是输入域名的后缀”的规则，按后缀长度从长到短排序
+
+示例：
+
+规则库包含：baidu.com, download.baidu.com, t.cn
+输入 456.download.baidu.com → 输出 [download.baidu.com, baidu.com]
+输入 123.t.cn → 输出 [t.cn]
+规模要求：
+
+规则数：2000 万条
+查询延迟：P99 < 100μs
+支持高并发查询
+⚠️ 核心挑战（Key Challenges）
+语义对齐问题：域名是结构化字符串（由 . 分隔的 label 序列），匹配必须在 label 边界上进行。
+❌ 不能将 com 与 coma 中的 com 前缀混淆。
+性能 vs 正确性权衡：
+通用字符串前缀树（如 armon/go-radix）虽快，但会按字符而非label分裂节点，可能导致树结构与域名语义错位（如在 "c" 处分裂 "com" 和 "cn"），虽功能上可能不出错，但结构脆弱、难维护。
+内存效率：2000 万条规则需紧凑存储，避免过度分配。
+
+预期方案：
+Label-Based Trie（按 label 构建）
+将域名按 . 分割、反转，每层 Trie 节点对应一个 label（如 "com" → "baidu" → "download"）
